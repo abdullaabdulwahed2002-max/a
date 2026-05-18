@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MD Solar CRM</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          brand: "#f59e0b",
+          brandDark: "#b45309",
+          ink: "#0f172a",
+          panel: "#ffffff",
+          soft: "#f1f5f9"
+        }
+      }
+    }
+  };
+</script>
+<style>
+  body { font-family: 'Inter', system-ui, sans-serif; }
+  .nav-btn.active { background:#f59e0b; color:#fff; }
+  .nav-btn.active i { color:#fff; }
+  .badge { padding:2px 10px; border-radius:9999px; font-size:11px; font-weight:600; display:inline-block; }
+  .badge-active     { background:#dcfce7; color:#166534; }
+  .badge-veryactive { background:#fef3c7; color:#92400e; }
+  .badge-temporary  { background:#dbeafe; color:#1e40af; }
+  .badge-weak       { background:#fee2e2; color:#991b1b; }
+  .pill { padding:4px 10px; border-radius:9999px; font-size:12px; font-weight:500; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { padding:10px 12px; text-align:left; border-bottom:1px solid #e2e8f0; font-size:14px; }
+  th { background:#f8fafc; font-weight:600; color:#334155; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  .btn { padding:8px 14px; border-radius:8px; font-weight:500; font-size:14px; transition:.15s; cursor:pointer; }
+  .btn-primary { background:#f59e0b; color:#fff; }
+  .btn-primary:hover { background:#b45309; }
+  .btn-ghost { background:#f1f5f9; color:#0f172a; }
+  .btn-ghost:hover { background:#e2e8f0; }
+  .btn-danger { background:#fee2e2; color:#991b1b; }
+  .btn-danger:hover { background:#fecaca; }
+  input, select, textarea { width:100%; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; background:#fff; }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:#f59e0b; box-shadow:0 0 0 3px rgba(245,158,11,.15); }
+  label { display:block; font-size:12px; font-weight:600; color:#475569; margin-bottom:4px; }
+  .modal-overlay { position:fixed; inset:0; background:rgba(15,23,42,.5); display:none; align-items:center; justify-content:center; z-index:50; padding:16px; }
+  .modal-overlay.show { display:flex; }
+  .card { background:#fff; border-radius:14px; box-shadow:0 1px 3px rgba(0,0,0,.06); padding:20px; }
+  .kpi { background:#fff; border-radius:14px; padding:18px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .toast { position:fixed; top:20px; right:20px; background:#0f172a; color:#fff; padding:12px 18px; border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.2); z-index:100; opacity:0; transform:translateY(-10px); transition:.25s; }
+  .toast.show { opacity:1; transform:translateY(0); }
+  @media print {
+    body * { visibility:hidden; }
+    #print-area, #print-area * { visibility:visible; }
+    #print-area { position:absolute; left:0; top:0; width:100%; }
+  }
+</style>
+</head>
+<body class="bg-soft text-ink">
+
+<!-- Toast -->
+<div id="toast" class="toast"></div>
+
+<!-- Layout -->
+<div class="flex min-h-screen">
+
+  <!-- Sidebar -->
+  <aside class="w-64 bg-ink text-white flex flex-col">
+    <div class="p-5 border-b border-white/10">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-brand flex items-center justify-center">
+          <i class="fas fa-solar-panel text-white text-lg"></i>
+        </div>
+        <div>
+          <div class="font-bold">MD Solar</div>
+          <div class="text-xs text-white/60">CRM System</div>
+        </div>
+      </div>
+    </div>
+    <nav class="flex-1 p-3 space-y-1">
+      <button class="nav-btn active w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium hover:bg-white/10" data-tab="dashboard"><i class="fas fa-chart-pie w-5 text-white/70"></i> Dashboard</button>
+      <button class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium hover:bg-white/10" data-tab="customers"><i class="fas fa-users w-5 text-white/70"></i> Customers</button>
+      <button class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium hover:bg-white/10" data-tab="inventory"><i class="fas fa-boxes-stacked w-5 text-white/70"></i> Inventory</button>
+      <button class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium hover:bg-white/10" data-tab="sales"><i class="fas fa-cash-register w-5 text-white/70"></i> Sales</button>
+      <button class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium hover:bg-white/10" data-tab="installments"><i class="fas fa-calendar-check w-5 text-white/70"></i> Installments</button>
+      <button class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium hover:bg-white/10" data-tab="finance"><i class="fas fa-file-invoice-dollar w-5 text-white/70"></i> Finance</button>
+      <button class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium hover:bg-white/10" data-tab="analytics"><i class="fas fa-chart-line w-5 text-white/70"></i> Analytics</button>
+    </nav>
+    <div class="p-3 border-t border-white/10 space-y-1">
+      <button id="seedBtn" class="w-full flex items-center gap-3 px-4 py-2 rounded-lg text-xs text-white/70 hover:bg-white/10"><i class="fas fa-database w-5"></i> Reload sample data</button>
+      <button id="resetBtn" class="w-full flex items-center gap-3 px-4 py-2 rounded-lg text-xs text-white/70 hover:bg-white/10"><i class="fas fa-trash w-5"></i> Reset all data</button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="flex-1 overflow-y-auto">
+    <header class="bg-white border-b border-slate-200 px-8 py-4 flex items-center justify-between sticky top-0 z-10">
+      <div>
+        <h1 id="pageTitle" class="text-xl font-bold">Dashboard</h1>
+        <p id="pageSub" class="text-xs text-slate-500">Overview of your solar business</p>
+      </div>
+      <div id="alertBell" class="relative">
+        <button id="alertBtn" class="relative w-10 h-10 rounded-full bg-soft hover:bg-slate-200 flex items-center justify-center">
+          <i class="fas fa-bell text-slate-600"></i>
+          <span id="alertCount" class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center font-bold hidden">0</span>
+        </button>
+        <div id="alertDropdown" class="hidden absolute right-0 mt-2 w-80 bg-white shadow-xl rounded-lg border border-slate-200 z-20">
+          <div class="p-3 border-b font-semibold text-sm">Stock alerts</div>
+          <div id="alertList" class="max-h-72 overflow-y-auto p-2 text-sm"></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="p-8">
+
+      <!-- DASHBOARD -->
+      <section data-panel="dashboard">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div class="kpi"><div class="text-xs text-slate-500 uppercase">Customers</div><div id="kpiCustomers" class="text-3xl font-bold mt-2">0</div><div class="text-xs text-slate-400 mt-1"><i class="fas fa-user mr-1"></i>Total registered</div></div>
+          <div class="kpi"><div class="text-xs text-slate-500 uppercase">Total Revenue</div><div id="kpiRevenue" class="text-3xl font-bold mt-2 text-green-600">$0</div><div class="text-xs text-slate-400 mt-1"><i class="fas fa-arrow-trend-up mr-1"></i>All sales</div></div>
+          <div class="kpi"><div class="text-xs text-slate-500 uppercase">Outstanding</div><div id="kpiOutstanding" class="text-3xl font-bold mt-2 text-amber-600">$0</div><div class="text-xs text-slate-400 mt-1"><i class="fas fa-clock mr-1"></i>Unpaid installments</div></div>
+          <div class="kpi"><div class="text-xs text-slate-500 uppercase">Net Profit</div><div id="kpiProfit" class="text-3xl font-bold mt-2">$0</div><div class="text-xs text-slate-400 mt-1"><i class="fas fa-coins mr-1"></i>Revenue − Expenses</div></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+          <div class="card">
+            <div class="font-semibold mb-3 text-sm uppercase text-slate-500">Customer segments</div>
+            <canvas id="segmentChart" height="180"></canvas>
+          </div>
+          <div class="card lg:col-span-2">
+            <div class="font-semibold mb-3 text-sm uppercase text-slate-500">Revenue last 6 months</div>
+            <canvas id="revenueChart" height="180"></canvas>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="card">
+            <div class="flex items-center justify-between mb-3">
+              <div class="font-semibold text-sm uppercase text-slate-500">Recent sales</div>
+              <button class="text-xs text-brand font-semibold" data-go="sales">View all <i class="fas fa-arrow-right"></i></button>
+            </div>
+            <div id="recentSales"></div>
+          </div>
+          <div class="card">
+            <div class="flex items-center justify-between mb-3">
+              <div class="font-semibold text-sm uppercase text-slate-500">Low stock</div>
+              <button class="text-xs text-brand font-semibold" data-go="inventory">Manage <i class="fas fa-arrow-right"></i></button>
+            </div>
+            <div id="lowStockList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CUSTOMERS -->
+      <section data-panel="customers" class="hidden">
+        <div class="flex flex-wrap gap-3 items-center mb-4">
+          <input id="customerSearch" placeholder="Search by name, phone..." class="max-w-xs" />
+          <select id="customerFilter" class="max-w-xs">
+            <option value="">All segments</option>
+            <option value="Very Active">Very Active</option>
+            <option value="Active">Active</option>
+            <option value="Temporary">Temporary</option>
+            <option value="Weak">Weak</option>
+          </select>
+          <div class="flex-1"></div>
+          <button class="btn btn-primary" onclick="openCustomerModal()"><i class="fas fa-plus mr-1"></i> New customer</button>
+        </div>
+        <div class="card p-0 overflow-x-auto">
+          <table>
+            <thead><tr><th>Customer</th><th>Phone</th><th>Total Spent</th><th>Orders</th><th>Last Purchase</th><th>Segment</th><th></th></tr></thead>
+            <tbody id="customerTable"></tbody>
+          </table>
+        </div>
+        <div class="text-xs text-slate-500 mt-3"><i class="fas fa-circle-info mr-1"></i>
+          Segments are recomputed automatically from purchase history.
+          <b>Very Active</b>: $10k+ &amp; recent · <b>Active</b>: $2k+ &amp; recent ·
+          <b>Temporary</b>: any purchase &lt; 90 days · <b>Weak</b>: no purchase 90+ days or very low spend.
+        </div>
+      </section>
+
+      <!-- INVENTORY -->
+      <section data-panel="inventory" class="hidden">
+        <div class="flex flex-wrap gap-3 items-center mb-4">
+          <input id="productSearch" placeholder="Search products..." class="max-w-xs" />
+          <select id="productCategory" class="max-w-xs">
+            <option value="">All categories</option>
+            <option value="Panel">Panels</option>
+            <option value="Battery">Batteries</option>
+            <option value="Inverter">Inverters</option>
+            <option value="Accessory">Accessories</option>
+          </select>
+          <div class="flex-1"></div>
+          <button class="btn btn-primary" onclick="openProductModal()"><i class="fas fa-plus mr-1"></i> Add product</button>
+        </div>
+        <div class="card p-0 overflow-x-auto">
+          <table>
+            <thead><tr><th>SKU</th><th>Name</th><th>Category</th><th>Size / Spec</th><th>Cost</th><th>Price</th><th>Stock</th><th>Reorder At</th><th>Sold</th><th></th></tr></thead>
+            <tbody id="productTable"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SALES -->
+      <section data-panel="sales" class="hidden">
+        <div class="flex flex-wrap gap-3 items-center mb-4">
+          <input id="saleSearch" placeholder="Search by invoice, customer..." class="max-w-xs" />
+          <select id="saleTypeFilter" class="max-w-xs">
+            <option value="">All sale types</option>
+            <option value="cash">Cash</option>
+            <option value="installment">Installment</option>
+          </select>
+          <div class="flex-1"></div>
+          <button class="btn btn-primary" onclick="openSaleModal()"><i class="fas fa-plus mr-1"></i> New sale</button>
+        </div>
+        <div class="card p-0 overflow-x-auto">
+          <table>
+            <thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Items</th><th>Total</th><th>Type</th><th>Paid</th><th>Status</th><th></th></tr></thead>
+            <tbody id="salesTable"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- INSTALLMENTS -->
+      <section data-panel="installments" class="hidden">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+          <div class="kpi"><div class="text-xs text-slate-500 uppercase">Open Plans</div><div id="instOpen" class="text-2xl font-bold mt-2">0</div></div>
+          <div class="kpi"><div class="text-xs text-slate-500 uppercase">Outstanding</div><div id="instOutstanding" class="text-2xl font-bold mt-2 text-amber-600">$0</div></div>
+          <div class="kpi"><div class="text-xs text-slate-500 uppercase">Overdue</div><div id="instOverdue" class="text-2xl font-bold mt-2 text-red-600">0</div></div>
+        </div>
+        <div class="card p-0 overflow-x-auto">
+          <table>
+            <thead><tr><th>Invoice</th><th>Customer</th><th>Due Date</th><th>Amount</th><th>Status</th><th></th></tr></thead>
+            <tbody id="installmentTable"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- FINANCE -->
+      <section data-panel="finance" class="hidden">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+          <div class="kpi"><div class="text-xs text-slate-500 uppercase">Income</div><div id="finIncome" class="text-2xl font-bold mt-2 text-green-600">$0</div></div>
+          <div class="kpi"><div class="text-xs text-slate-500 uppercase">Expenses</div><div id="finExpenses" class="text-2xl font-bold mt-2 text-red-600">$0</div></div>
+          <div class="kpi"><div class="text-xs text-slate-500 uppercase">Net</div><div id="finNet" class="text-2xl font-bold mt-2">$0</div></div>
+        </div>
+        <div class="flex gap-3 items-center mb-4">
+          <h2 class="font-semibold text-slate-700">Expense receipts</h2>
+          <div class="flex-1"></div>
+          <button class="btn btn-primary" onclick="openExpenseModal()"><i class="fas fa-plus mr-1"></i> Record expense</button>
+        </div>
+        <div class="card p-0 overflow-x-auto">
+          <table>
+            <thead><tr><th>Receipt #</th><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th></th></tr></thead>
+            <tbody id="expenseTable"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ANALYTICS -->
+      <section data-panel="analytics" class="hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+          <div class="card">
+            <div class="font-semibold mb-3 text-sm uppercase text-slate-500"><i class="fas fa-fire text-red-500 mr-1"></i> Top sellers</div>
+            <canvas id="topChart" height="200"></canvas>
+          </div>
+          <div class="card">
+            <div class="font-semibold mb-3 text-sm uppercase text-slate-500"><i class="fas fa-snowflake text-blue-500 mr-1"></i> Least sold</div>
+            <canvas id="leastChart" height="200"></canvas>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="card">
+            <div class="font-semibold mb-3 text-sm uppercase text-slate-500">Revenue by category</div>
+            <canvas id="categoryChart" height="200"></canvas>
+          </div>
+          <div class="card">
+            <div class="font-semibold mb-3 text-sm uppercase text-slate-500">Top customers</div>
+            <div id="topCustomers"></div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<!-- ===== Modals ===== -->
+
+<!-- Customer modal -->
+<div id="customerModal" class="modal-overlay">
+  <div class="bg-white rounded-xl w-full max-w-md p-6">
+    <div class="flex justify-between items-center mb-4">
+      <h3 id="customerModalTitle" class="text-lg font-bold">New customer</h3>
+      <button onclick="closeModal('customerModal')" class="text-slate-400 hover:text-slate-700"><i class="fas fa-xmark text-xl"></i></button>
+    </div>
+    <input type="hidden" id="customerId" />
+    <div class="space-y-3">
+      <div><label>Full name *</label><input id="customerName" /></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label>Phone</label><input id="customerPhone" /></div>
+        <div><label>Email</label><input id="customerEmail" type="email" /></div>
+      </div>
+      <div><label>Address</label><input id="customerAddress" /></div>
+      <div><label>Notes</label><textarea id="customerNotes" rows="2"></textarea></div>
+    </div>
+    <div class="flex justify-end gap-2 mt-5">
+      <button class="btn btn-ghost" onclick="closeModal('customerModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCustomer()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Product modal -->
+<div id="productModal" class="modal-overlay">
+  <div class="bg-white rounded-xl w-full max-w-lg p-6">
+    <div class="flex justify-between items-center mb-4">
+      <h3 id="productModalTitle" class="text-lg font-bold">New product</h3>
+      <button onclick="closeModal('productModal')" class="text-slate-400 hover:text-slate-700"><i class="fas fa-xmark text-xl"></i></button>
+    </div>
+    <input type="hidden" id="productId" />
+    <div class="grid grid-cols-2 gap-3">
+      <div><label>SKU *</label><input id="productSku" /></div>
+      <div><label>Category *</label><select id="productCat"><option>Panel</option><option>Battery</option><option>Inverter</option><option>Accessory</option></select></div>
+      <div class="col-span-2"><label>Product name *</label><input id="productName" /></div>
+      <div><label>Size / Spec (e.g. 450W, 200Ah)</label><input id="productSize" /></div>
+      <div><label>Brand</label><input id="productBrand" /></div>
+      <div><label>Cost ($)</label><input id="productCost" type="number" step="0.01" /></div>
+      <div><label>Sell price ($) *</label><input id="productPrice" type="number" step="0.01" /></div>
+      <div><label>Stock qty *</label><input id="productStock" type="number" /></div>
+      <div><label>Reorder threshold *</label><input id="productReorder" type="number" value="5" /></div>
+    </div>
+    <div class="flex justify-end gap-2 mt-5">
+      <button class="btn btn-ghost" onclick="closeModal('productModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveProduct()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sale modal -->
+<div id="saleModal" class="modal-overlay">
+  <div class="bg-white rounded-xl w-full max-w-3xl p-6">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="text-lg font-bold">New sale</h3>
+      <button onclick="closeModal('saleModal')" class="text-slate-400 hover:text-slate-700"><i class="fas fa-xmark text-xl"></i></button>
+    </div>
+    <div class="grid grid-cols-2 gap-3 mb-4">
+      <div><label>Customer *</label><select id="saleCustomer"></select></div>
+      <div><label>Sale type *</label>
+        <select id="saleType" onchange="toggleInstallmentFields()">
+          <option value="cash">Cash</option>
+          <option value="installment">Installment</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="border border-slate-200 rounded-lg p-3 mb-4">
+      <div class="font-semibold text-sm mb-2">Items</div>
+      <div class="grid grid-cols-12 gap-2 mb-2">
+        <select id="saleProduct" class="col-span-7"></select>
+        <input id="saleQty" type="number" min="1" value="1" class="col-span-3" placeholder="Qty" />
+        <button class="btn btn-ghost col-span-2" onclick="addLineItem()"><i class="fas fa-plus"></i> Add</button>
+      </div>
+      <div id="saleItems"></div>
+      <div class="flex justify-end mt-3 pt-3 border-t border-slate-200">
+        <div class="text-right">
+          <div class="text-xs text-slate-500">Total</div>
+          <div id="saleTotal" class="text-2xl font-bold">$0.00</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="installmentFields" class="hidden grid grid-cols-3 gap-3 mb-4">
+      <div><label>Down payment ($)</label><input id="saleDownpayment" type="number" step="0.01" value="0" /></div>
+      <div><label># of installments</label><input id="saleInstallments" type="number" value="6" /></div>
+      <div><label>Frequency</label>
+        <select id="saleFrequency">
+          <option value="monthly">Monthly</option>
+          <option value="weekly">Weekly</option>
+        </select>
+      </div>
+    </div>
+
+    <div><label>Notes</label><textarea id="saleNotes" rows="2"></textarea></div>
+
+    <div class="flex justify-end gap-2 mt-5">
+      <button class="btn btn-ghost" onclick="closeModal('saleModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="completeSale()"><i class="fas fa-check mr-1"></i> Complete sale</button>
+    </div>
+  </div>
+</div>
+
+<!-- Expense modal -->
+<div id="expenseModal" class="modal-overlay">
+  <div class="bg-white rounded-xl w-full max-w-md p-6">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="text-lg font-bold">Record expense</h3>
+      <button onclick="closeModal('expenseModal')" class="text-slate-400 hover:text-slate-700"><i class="fas fa-xmark text-xl"></i></button>
+    </div>
+    <div class="space-y-3">
+      <div><label>Category *</label>
+        <select id="expenseCategory">
+          <option>Inventory Purchase</option><option>Rent</option><option>Salaries</option><option>Utilities</option>
+          <option>Marketing</option><option>Transport</option><option>Maintenance</option><option>Other</option>
+        </select>
+      </div>
+      <div><label>Description *</label><input id="expenseDesc" /></div>
+      <div><label>Amount ($) *</label><input id="expenseAmount" type="number" step="0.01" /></div>
+      <div><label>Date</label><input id="expenseDate" type="date" /></div>
+    </div>
+    <div class="flex justify-end gap-2 mt-5">
+      <button class="btn btn-ghost" onclick="closeModal('expenseModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveExpense()">Save &amp; print receipt</button>
+    </div>
+  </div>
+</div>
+
+<!-- Receipt / detail modal -->
+<div id="detailModal" class="modal-overlay">
+  <div class="bg-white rounded-xl w-full max-w-2xl p-6">
+    <div class="flex justify-between items-center mb-4">
+      <h3 id="detailTitle" class="text-lg font-bold">Details</h3>
+      <div class="flex gap-2">
+        <button class="btn btn-ghost" onclick="window.print()"><i class="fas fa-print mr-1"></i> Print</button>
+        <button onclick="closeModal('detailModal')" class="text-slate-400 hover:text-slate-700 ml-2"><i class="fas fa-xmark text-xl"></i></button>
+      </div>
+    </div>
+    <div id="print-area"><div id="detailBody"></div></div>
+  </div>
+</div>
+
+<!-- Pay installment modal -->
+<div id="payModal" class="modal-overlay">
+  <div class="bg-white rounded-xl w-full max-w-sm p-6">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="text-lg font-bold">Record payment</h3>
+      <button onclick="closeModal('payModal')" class="text-slate-400 hover:text-slate-700"><i class="fas fa-xmark text-xl"></i></button>
+    </div>
+    <input type="hidden" id="payRef" />
+    <div class="space-y-3">
+      <div id="payInfo" class="bg-soft p-3 rounded-lg text-sm"></div>
+      <div><label>Amount paid ($)</label><input id="payAmount" type="number" step="0.01" /></div>
+      <div><label>Date</label><input id="payDate" type="date" /></div>
+    </div>
+    <div class="flex justify-end gap-2 mt-5">
+      <button class="btn btn-ghost" onclick="closeModal('payModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmPayment()">Confirm payment</button>
+    </div>
+  </div>
+</div>
+
+<script src="crm.js"></script>
+</body>
+</html>
